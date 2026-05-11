@@ -1,0 +1,9 @@
+{
+    "model": "gpt-4o",
+    "max_iterations": 12,
+    "max_context_messages": 80,
+    "max_parallel_tool_calls": 3,
+    "max_tool_response_length": 8000,
+    "tool_response_truncate_side": "middle",
+    "temperature": 0.4
+}
