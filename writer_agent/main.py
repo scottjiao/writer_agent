@@ -21,6 +21,7 @@ _CONFIGS_DIR = _PROJECT_ROOT / "configs"
 AGENT_CONFIG_PATH = _CONFIGS_DIR / "agent.json"
 TOOLS_DIR = _PKG_DIR / "tools"
 SKILLS_DIR = _PKG_DIR / "skills"
+MODEL_ROLES = ("director", "drafter", "compressor")
 
 
 def load_agent_config(
@@ -45,21 +46,44 @@ def load_agent_config(
     return config, raw
 
 
-def create_llm(raw_config: dict[str, Any], *, dry_run: bool = False) -> LLMClient:
-    """Create the configured OpenAI-compatible LLM client."""
-    default_kwargs: dict[str, Any] = dict(raw_config.get("llm_kwargs", {}))
-    for key in ("temperature", "max_tokens", "top_p"):
-        if key in raw_config:
-            default_kwargs[key] = raw_config[key]
+def resolve_model_config(raw_config: dict[str, Any], model_role: str = "director") -> dict[str, Any]:
+    """Return the LLM settings for one role, with legacy config fallback."""
+    models = raw_config.get("models")
+    if not isinstance(models, dict):
+        return dict(raw_config)
 
-    api_key = raw_config.get("api_key")
+    shared: dict[str, Any] = dict(raw_config.get("llm_defaults", {}))
+    for key in ("api_key", "base_url", "organization", "timeout"):
+        if key in raw_config:
+            shared[key] = raw_config[key]
+
+    role_config = models.get(model_role) or models.get("director") or {}
+    if not isinstance(role_config, dict):
+        role_config = {}
+    return {**shared, **role_config}
+
+
+def create_llm(
+    raw_config: dict[str, Any],
+    *,
+    dry_run: bool = False,
+    model_role: str = "director",
+) -> LLMClient:
+    """Create the configured OpenAI-compatible LLM client for one model role."""
+    model_config = resolve_model_config(raw_config, model_role=model_role)
+    default_kwargs: dict[str, Any] = dict(model_config.get("llm_kwargs", {}))
+    for key in ("temperature", "max_tokens", "top_p"):
+        if key in model_config:
+            default_kwargs[key] = model_config[key]
+
+    api_key = model_config.get("api_key")
     if dry_run and not api_key:
         api_key = "dry-run-placeholder"
 
     return OpenAIClient(
-        model=raw_config.get("model", "gpt-4o"),
+        model=model_config.get("model", "gpt-4o"),
         api_key=api_key,
-        base_url=raw_config.get("base_url"),
+        base_url=model_config.get("base_url"),
         **default_kwargs,
     )
 
@@ -67,19 +91,21 @@ def create_llm(raw_config: dict[str, Any], *, dry_run: bool = False) -> LLMClien
 async def create_writer_agent(
     *,
     dry_run: bool = False,
+    model_role: str = "director",
     config_path: pathlib.Path = AGENT_CONFIG_PATH,
     tools_dir: pathlib.Path = TOOLS_DIR,
     skills_dir: pathlib.Path = SKILLS_DIR,
 ) -> Agent:
     """Build the writing-specialized Agent from app-local tools and skills."""
     agent_config, raw_config = load_agent_config(config_path, dry_run=dry_run)
-    llm = create_llm(raw_config, dry_run=dry_run)
+    llm = create_llm(raw_config, dry_run=dry_run, model_role=model_role)
 
     tool_providers = load_tools_from_directory(tools_dir)
     skills = load_skills_from_directory(skills_dir)
 
     logger.info(
-        "Writer agent assembled: %d tool providers, %d skills",
+        "Writer agent assembled: role=%s, %d tool providers, %d skills",
+        model_role,
         len(tool_providers),
         len(skills),
     )
@@ -90,3 +116,23 @@ async def create_writer_agent(
         skills=skills,
         config=agent_config,
     )
+
+
+async def create_writer_agent_bundle(
+    *,
+    dry_run: bool = False,
+    config_path: pathlib.Path = AGENT_CONFIG_PATH,
+    tools_dir: pathlib.Path = TOOLS_DIR,
+    skills_dir: pathlib.Path = SKILLS_DIR,
+) -> dict[str, Agent]:
+    """Build director, drafter, and compressor agents from the configured model slots."""
+    return {
+        role: await create_writer_agent(
+            dry_run=dry_run,
+            model_role=role,
+            config_path=config_path,
+            tools_dir=tools_dir,
+            skills_dir=skills_dir,
+        )
+        for role in MODEL_ROLES
+    }

@@ -1,4 +1,10 @@
-from writer_agent.models import DraftDocument, OutlineSection, WritingBrief, WritingOutline
+from writer_agent.models import (
+    DraftDocument,
+    NovelProjectSpec,
+    OutlineSection,
+    WritingBrief,
+    WritingOutline,
+)
 
 
 def test_brief_prompt_block_includes_constraints() -> None:
@@ -48,3 +54,12 @@ def test_draft_document_uses_outline_order() -> None:
     markdown = document.draft_markdown()
 
     assert markdown.index("## A") < markdown.index("## B")
+
+
+def test_novel_project_prompt_block_includes_longform_defaults() -> None:
+    project = NovelProjectSpec(title="Novel", premise="A person changes.")
+
+    block = project.to_prompt_block()
+
+    assert "Chapter count: 20" in block
+    assert "Target words per chapter: 3000" in block

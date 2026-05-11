@@ -1,9 +1,27 @@
 {
-    "model": "gpt-4o",
-    "max_iterations": 12,
+    "models": {
+        "director": {
+            "model": "gpt-4o",
+            "temperature": 0.35
+        },
+        "drafter": {
+            "model": "gpt-4o",
+            "temperature": 0.75
+        },
+        "compressor": {
+            "model": "deepseek-v4-flash",
+            "temperature": 0.2,
+            "max_tokens": 4096
+        }
+    },
+    "novel_defaults": {
+        "workspace_root": "writing_workspace",
+        "chapter_count": 20,
+        "target_words_per_chapter": 3000
+    },
+    "max_iterations": 18,
     "max_context_messages": 80,
     "max_parallel_tool_calls": 3,
-    "max_tool_response_length": 8000,
-    "tool_response_truncate_side": "middle",
-    "temperature": 0.4
+    "max_tool_response_length": 12000,
+    "tool_response_truncate_side": "middle"
 }
