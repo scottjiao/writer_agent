@@ -1,20 +1,14 @@
-"""Example: run the skeletal longform novel harness."""
+"""Example: run the longform agent with a writer subagent tool."""
 
 from __future__ import annotations
 
 import asyncio
 
-from writer_agent import (
-    LongformAgents,
-    NovelProjectSpec,
-    NovelWritingHarness,
-    create_writer_agent_bundle,
-)
+from writer_agent import NovelProjectSpec, create_writer_agent
 
 
 async def main() -> None:
-    agents = LongformAgents.from_mapping(await create_writer_agent_bundle())
-    harness = NovelWritingHarness(agents, workspace_root="writing_workspace")
+    agent = await create_writer_agent()
     project = NovelProjectSpec(
         title="Working Title",
         premise="A concise premise for the longform project.",
@@ -26,9 +20,17 @@ async def main() -> None:
         ],
     )
 
-    await harness.plan_project(project)
-    await harness.learn_style(project)
-    await harness.write_chapters(project, start=1, end=1, learn_style_first=False)
+    result = await agent.run(
+        "\n\n".join(
+            [
+                "Initialize the longform workspace, build the project plan, "
+                "learn the style profile if examples exist, then draft chapter 1.",
+                "Use the write_prose subagent tool for the actual chapter prose.",
+                project.to_prompt_block(),
+            ]
+        )
+    )
+    print(result)
 
 
 if __name__ == "__main__":

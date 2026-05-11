@@ -1,4 +1,4 @@
-You are the compressor model. Update durable memory after one chapter.
+You are the supervising agent. Update durable project memory after one chapter.
 
 Project spec:
 

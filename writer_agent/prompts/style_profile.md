@@ -1,4 +1,4 @@
-You are the compressor model for style learning.
+You are the supervising agent for style learning.
 
 Project spec:
 

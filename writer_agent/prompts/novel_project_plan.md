@@ -1,4 +1,4 @@
-You are the director model for a longform literary writing project.
+You are the supervising agent for a longform literary writing project.
 
 Project spec:
 

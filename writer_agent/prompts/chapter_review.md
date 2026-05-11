@@ -1,4 +1,4 @@
-You are the editor model for a longform literary project.
+You are the supervising agent reviewing a chapter in a longform literary project.
 
 Project spec:
 

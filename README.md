@@ -1,42 +1,34 @@
 # writer-agent
 
-A file-system-first literary writing agent built on top of `agent-loop`.
+A file-system-first longform literary writing agent built on top of `agent-loop`.
 
-The current framework is aimed at longform fiction: for example, 20 chapters of roughly 3000 words each. The important design choice is that durable state lives in the workspace, not in the transient chat context.
-
-The longform loop is:
-
-1. Initialize a writing workspace.
-2. Maintain a brief, story bible, and chapter outline.
-3. Learn a style profile from user-provided examples.
-4. Draft exactly one chapter at a time.
-5. Save the chapter to disk.
-6. Compress the chapter into durable memory.
-7. Update continuity and open threads before moving to the next chapter.
+The architecture is intentionally simple: one supervising agent manages tools, files, planning, and memory; a dedicated prose-writing LLM is exposed to that agent as the `write_prose` subagent tool. Generic conversation compaction lives in `agent_loop`, not in this app.
 
 ## Setup
 
 From this folder:
 
 ```powershell
-pip install -e "../agent_loop[openai]"
+pip install -e ".\agent_loop[openai]"
 pip install -e ".[dev]"
 $env:OPENAI_API_KEY = "your-key"
 ```
 
-## Model Roles
+## Configuration
 
-`configs/agent.json` supports separate model slots:
+`configs\agent.json` has three important sections:
 
-- `director`: planning, project structure, next-step decisions
-- `drafter`: prose generation and chapter writing
-- `compressor`: cheap long-context work such as summaries, memory updates, and style-profile extraction
+| Section | Purpose |
+| --- | --- |
+| `model` | Supervising agent model for planning, tool use, file workflow, and decisions. |
+| `writer_subagent` | LLM behind the `write_prose` tool for prose drafting and style-focused rewriting. |
+| `compaction` | Generic `agent_loop` context compaction settings for long agent runs. |
 
-This lets you pair a strong reasoning model with a model whose prose you prefer, while using a cheaper long-context model for compression.
+This replaces the old director/drafter/compressor harness. Project memory remains explicit workspace files.
 
 ## Workspace Layout
 
-The longform tools create and maintain this project workspace:
+The file tools create and maintain this project workspace:
 
 ```text
 writing_workspace/
@@ -56,44 +48,34 @@ writing_workspace/
     └── examples/
 ```
 
-Put writing you admire under `writing_workspace/style/examples/`. The compressor model should extract named craft traits such as prose rhythm, logic, voice, characterization, narrative distance, and description style. It should not copy phrasing, scenes, or characters.
+Put admired writing samples under `writing_workspace\style\examples\`. The supervising agent should extract reusable style traits, not copy phrasing, scenes, or characters.
 
-## Run Examples
+## Run
 
 ```powershell
-python examples/blog_post.py
+writer-agent "Initialize a 20 chapter novel workspace, create the outline, learn style examples, and draft chapter 1."
 ```
 
-Longform skeleton:
+Or run the example:
 
 ```powershell
-python examples/longform_novel.py
-```
-
-Or use the console command after editable install:
-
-```powershell
-writer-agent "How small teams should use AI writing tools" --audience "startup founders" --output outputs/ai-writing.md
+python examples\longform_novel.py
 ```
 
 ## Project Layout
 
 ```text
 writer_agent/
-├── configs/                  # App-level agent configuration
-├── examples/                 # Runnable scripts
-├── tests/                    # Fast local tests
+├── agent_loop/                 # Reusable generic agent loop, subagent tools, compaction harness
+├── configs/                    # App-level agent configuration
+├── examples/                   # Runnable scripts
+├── tests/                      # Fast local tests
 └── writer_agent/
-    ├── main.py               # Factory for assembling the base Agent
-    ├── workflow.py           # Thin article workflow and longform harness
-    ├── models.py             # Brief, outline, draft data objects
-    ├── prompts/              # Prompt templates for each writing phase
-    ├── skills/               # Prompt-only skills loaded by agent-loop
-    └── tools/                # Local tools exposed to the agent
+    ├── main.py                 # Factory for assembling the supervising Agent
+    ├── models.py               # Longform project data object
+    ├── prompts/                # System and subagent prompts
+    ├── skills/                 # Prompt-only writing workflow guidance
+    └── tools/                  # Writing workspace tools
 ```
 
-## Development Notes
-
-Keep `agent_loop` as the reusable harness. This repository should contain only writing-specific prompts, tools, workflows, examples, and product decisions.
-
-The Python harness should stay thin. If behavior can be expressed as a tool contract, skill instruction, or prompt template, prefer that over adding orchestration logic.
+`agent_loop` must stay reusable. Writing-specific prompts, workspace conventions, and product decisions belong in `writer_agent`.

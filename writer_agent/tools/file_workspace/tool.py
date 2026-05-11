@@ -104,7 +104,7 @@ async def initialize_longform_workspace(project_dir: str = "writing_workspace") 
             "required_next_steps": [
                 "Fill project/brief.md and project/bible.md with project facts.",
                 "Place admired writing samples under style/examples/.",
-                "Ask the director model to draft project/outline.md before chapter drafting.",
+                "Ask the supervising agent to draft project/outline.md before chapter drafting.",
             ],
         }
     )
@@ -201,7 +201,7 @@ async def save_chapter_summary(
     summary: str,
     project_dir: str = "writing_workspace",
 ) -> str:
-    """Save the compressor model's chapter summary for future context packing."""
+    """Save a chapter summary for future context packing."""
     target = _project_path(project_dir, "memory", _summary_name(chapter_number))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(summary.strip() + "\n", encoding="utf-8")

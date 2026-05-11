@@ -1,18 +1,19 @@
 {
-    "models": {
-        "director": {
-            "model": "gpt-4o",
-            "temperature": 0.35
-        },
-        "drafter": {
-            "model": "gpt-4o",
-            "temperature": 0.75
-        },
-        "compressor": {
-            "model": "deepseek-v4-flash",
-            "temperature": 0.2,
-            "max_tokens": 4096
-        }
+    "model": {
+        "model": "gpt-4o",
+        "temperature": 0.35
+    },
+    "writer_subagent": {
+        "model": "gpt-4o",
+        "temperature": 0.75,
+        "tool_name": "write_prose",
+        "description": "Call the dedicated writing subagent for prose drafting and style-focused rewriting."
+    },
+    "compaction": {
+        "enabled": true,
+        "trigger_message_count": 60,
+        "keep_recent_messages": 24,
+        "summary_prompt": "Summarize older conversation history into compact durable memory. Preserve user requirements, decisions, constraints, unresolved tasks, and important tool results. Do not add new facts."
     },
     "novel_defaults": {
         "workspace_root": "writing_workspace",
